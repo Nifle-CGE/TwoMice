@@ -2,6 +2,8 @@
 
 **One PC. Two mice. Two cursors.**
 
+![Animated demo: the cursor splits in two, then one draws while the other clicks tiles](docs/demo.gif)
+
 Windows welds every mouse to a single cursor. TwoMice splits it. Plug in a second mouse, press **F9**, and it gets a cursor of its own: a live, colour-inverted twin of the real one. White becomes black, black becomes white, and animated cursors stay animated.
 
 No driver. No admin rights. No third-party code. MIT.
