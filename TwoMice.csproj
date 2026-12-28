@@ -10,7 +10,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>TwoMice</AssemblyName>
     <RootNamespace>TwoMice</RootNamespace>
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <CheckEolTargetFramework>false</CheckEolTargetFramework>
   </PropertyGroup>
 </Project>

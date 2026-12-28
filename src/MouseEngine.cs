@@ -66,7 +66,8 @@ namespace TwoMice
         // Also for the log: total movement seen by the hook and by Raw Input. Without pointer acceleration, they match.
         long hookX, hookY, rawX, rawY;
         readonly List<EventWaitHandle> secondSignals = new List<EventWaitHandle>();
-        bool direct, awaitingButton;
+        bool direct;
+        readonly ButtonWait buttons = new ButtonWait();
         long lastSecond;
         int slippedX, slippedY; // moves let through since the last Raw Input message
         Native.POINT slippedFrom; // where the cursor was before them
@@ -94,7 +95,8 @@ namespace TwoMice
             // Tells companion game mods that the mice are split. Windows removes it if we crash.
             SignalSecondDevices();
             activeSignal = new EventWaitHandle(true, EventResetMode.ManualReset, ActiveSignalName);
-            direct = awaitingButton = false;
+            direct = false;
+            buttons.Reset();
             lastSecond = heldBackX = heldBackY = slippedX = slippedY = 0;
             active = true;
         }));
@@ -166,8 +168,10 @@ namespace TwoMice
                 Native.GetCursorPos(out from);
                 hookX += info.Pt.X - from.X; hookY += info.Pt.Y - from.Y;
             }
-            if (direct && move && !awaitingButton)
+            long now = Environment.TickCount64;
+            if (direct && move && !buttons.Waiting(now))
             {
+                ReleaseHeldBack(); // if the wait timed out
                 if (slippedX == 0 && slippedY == 0) slippedFrom = from;
                 slippedX += info.Pt.X - from.X; slippedY += info.Pt.Y - from.Y;
                 passed++;
@@ -178,7 +182,7 @@ namespace TwoMice
             {
                 heldBackX += info.Pt.X - from.X; heldBackY += info.Pt.Y - from.Y;
             }
-            else if (!move) awaitingButton = true;
+            else if (!move) buttons.Hooked(now);
             return new IntPtr(1);
         }
 
@@ -205,7 +209,12 @@ namespace TwoMice
             if (second) EndDirect(r);
             if (second) SecondInput?.Invoke((r.Flags & 1) == 0 ? r.X : 0, (r.Flags & 1) == 0 ? r.Y : 0, r.ButtonFlags, r.ButtonData);
             else MainInput(r);
-            if (r.ButtonFlags != 0) ReleaseHeldBack();
+            if (r.ButtonFlags != 0)
+            {
+                long now = Environment.TickCount64;
+                buttons.Identified(r.ButtonFlags, now);
+                if (!buttons.Waiting(now)) ReleaseHeldBack();
+            }
             slippedX = slippedY = 0;
         }
 
@@ -242,10 +251,9 @@ namespace TwoMice
             Native.SetCursorPos(slippedFrom.X + slippedX - x, slippedFrom.Y + slippedY - y);
         }
 
-        /// <summary>The button is known and dealt with: now replay the moves that came right after it.</summary>
+        /// <summary>The button is dealt with: now replay the moves that came right after it.</summary>
         void ReleaseHeldBack()
         {
-            awaitingButton = false;
             if (heldBackX != 0 || heldBackY != 0) Inject(Input(1, 0, heldBackX, heldBackY));
             heldBackX = heldBackY = 0;
         }

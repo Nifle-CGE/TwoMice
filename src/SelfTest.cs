@@ -116,6 +116,22 @@ namespace TwoMice
                     await Task.Delay(50);
                     passed = form.Engine.Passed - passed;
                     Check("main mouse goes straight through", passed >= 50 && Cursor.Position == new Point(before.X + 60, before.Y), $"{passed} of 60 moves, {before} -> {Cursor.Position}");
+                    // Clicks in between, on our own window: the main mouse must never stay frozen after one.
+                    int frozen = 0;
+                    Cursor.Position = form.PointToScreen(new Point(60, 40));
+                    for (int i = 0; i < 60; i++)
+                    {
+                        Send(2, 0, 0, 0);
+                        Send(4, 0, 0, 0);
+                        await Task.Delay(15);
+                        int x = Cursor.Position.X;
+                        await Moves(2, i % 2 == 0 ? 3 : -3, 0, 0);
+                        await Task.Delay(10);
+                        if (Cursor.Position.X == x) frozen++;
+                    }
+                    Check("main mouse never freezes after a click", frozen == 0, $"{frozen} of 60 clicks");
+                    Cursor.Position = new Point(before.X + 60, before.Y);
+                    await Task.Delay(50);
                     before = Cursor.Position;
                     start = form.Pointer.Position;
                     await Moves(1, 7, 5, MouseEngine.TestSecondTag);

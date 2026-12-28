@@ -66,6 +66,7 @@ JAVA_HOME=/c/path/to/jdk ./mods/gtnh/build.sh "$APPDATA/PrismLauncher" GTNH
 | File | Role |
 |---|---|
 | `src/MouseEngine.cs` | tells the mice apart |
+| `src/ButtonWait.cs` | holds the main mouse for an instant while a click is identified |
 | `src/SecondPointer.cs` | second cursor, and how it clicks |
 | `src/SystemClicker.cs` | real clicks and hovering by borrowing the cursor |
 | `src/Taskbar.cs` | taskbar clicks during a game |
