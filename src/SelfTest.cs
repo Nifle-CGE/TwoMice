@@ -148,6 +148,53 @@ namespace TwoMice
                     await Moves(2, -1, 0, 0);
                     await Task.Delay(100);
 
+                    // Another topmost window comes to the front while the mouse is still, as the taskbar does.
+                    await Moves(2, -1, 0, MouseEngine.TestSecondTag);
+                    await Task.Delay(100);
+                    bool Covered() { for (var w = Native.GetWindow(form.Overlay.Handle, 3); w != IntPtr.Zero; w = Native.GetWindow(w, 3)) if (w == win) return true; return false; }
+                    Native.SetWindowPos(win, Native.HWND_TOPMOST, 0, 0, 0, 0, Native.SWP_NOSIZE | 2 | Native.SWP_NOACTIVATE);
+                    bool wasCovered = Covered();
+                    await Task.Delay(150);
+                    Check("second cursor comes back on top", wasCovered && !Covered(), $"covered {wasCovered} -> {Covered()}");
+
+                    // Window previews are above every normal window: only the real cursor can be seen there.
+                    var button = FindTaskbarButton();
+                    // Reads the real arrow as Windows has it now, unlike CursorImage.Load, which looks past our changes.
+                    string Pixels(IntPtr cursor)
+                    {
+                        IntPtr copy = Native.CopyIcon(cursor);
+                        using var image = CursorImage.Load(copy, 96, false);
+                        Native.DestroyCursor(copy);
+                        return Describe(image);
+                    }
+                    string Describe(CursorImage c)
+                    {
+                        var text = new StringBuilder(c.Hotspot.ToString());
+                        var b = c.Frames[0].Image;
+                        for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) text.Append(b.GetPixel(x, y).ToArgb()).Append(' ');
+                        return text.ToString();
+                    }
+                    string normal = Pixels(CursorImage.Arrow), inverted;
+                    using (var image = CursorImage.Load(CursorImage.Arrow, 96, true)) inverted = Describe(image);
+                    form.Pointer.Place(button);
+                    await Moves(6, 1, 0, MouseEngine.TestSecondTag);
+                    await Task.Delay(1500);
+                    form.Pointer.Place(new Point(button.X, button.Y - 110));
+                    await Moves(2, 0, -1, MouseEngine.TestSecondTag);
+                    await Task.Delay(200);
+                    string swapped = Pixels(CursorImage.Arrow);
+                    Check("real arrow is inverted there", InvertedArrow.On && swapped == inverted && swapped != normal, $"on {InvertedArrow.On}, as wanted {swapped == inverted}");
+                    Check("real cursor shown over a window preview", form.Clicker.ShownAsReal && !form.Overlay.Visible, $"shown {form.Clicker.ShownAsReal}, drawn {form.Overlay.Visible}, over {Native.Describe(Native.WindowFromPoint(new Native.POINT { X = form.Pointer.Position.X, Y = form.Pointer.Position.Y }))}");
+                    form.Pointer.Place(plain);
+                    await Moves(2, -1, 0, MouseEngine.TestSecondTag);
+                    await Task.Delay(200);
+                    Check("real arrow is back at once", !InvertedArrow.On && Pixels(CursorImage.Arrow) == normal, $"on {InvertedArrow.On}");
+                    Check("drawn cursor back after the preview", !form.Clicker.ShownAsReal && form.Overlay.Visible, $"shown {form.Clicker.ShownAsReal}, drawn {form.Overlay.Visible}");
+                    form.Pointer.Place(plain);
+                    await Moves(2, -1, 0, 0);
+                    await Task.Delay(1300);
+                    Check("real arrow still right after reloading the theme", Pixels(CursorImage.Arrow) == normal, "compared pixel by pixel");
+
                     // Auto with a captured cursor (as in a game) must behave like Background.
                     foreach (var (mode, captured) in new[] { (ClickMode.Background, false), (ClickMode.Auto, true), (ClickMode.Real, false) })
                     {
@@ -186,7 +233,6 @@ namespace TwoMice
                     await Task.Delay(300);
                     focus = Native.GetForegroundWindow();
                     Check("taskbar: stand-in game has focus", focus == form.Handle, Native.Title(focus));
-                    var button = FindTaskbarButton();
                     Cursor.Clip = form.RectangleToScreen(form.ClientRectangle);
                     foreach (bool minimized in new[] { true, false })
                     {

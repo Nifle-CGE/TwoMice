@@ -34,6 +34,11 @@ namespace TwoMice
         /// <summary>Returns null if the cursor is gone (the program that created it may have closed).</summary>
         public static CursorImage Load(IntPtr cursor, uint dpi, bool invert)
         {
+            lock (InvertedArrow.Gate) return LoadNow(InvertedArrow.Unswapped(cursor), dpi, invert);
+        }
+
+        static CursorImage LoadNow(IntPtr cursor, uint dpi, bool invert)
+        {
             if (!Native.GetIconInfo(cursor, out var info)) return null;
             bool hasColor = info.Color != IntPtr.Zero;
             Native.GetObject(hasColor ? info.Color : info.Mask, Marshal.SizeOf<Native.BITMAP>(), out var bm);

@@ -21,6 +21,7 @@ namespace TwoMice
 
             using var mutex = new Mutex(true, "TwoMice.SingleInstance", out bool first);
             if (!first) { MessageBox.Show("TwoMice is already running."); return 1; }
+            InvertedArrow.Repair();
             var form = new MainForm();
             if (args.Length == 2 && args[0] == "--selftest") return SelfTest.Run(form, args[1]);
             if (args.Length == 1 && args[0] == "--log") ClickLog.Start();

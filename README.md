@@ -70,6 +70,7 @@ JAVA_HOME=/c/path/to/jdk ./mods/gtnh/build.sh "$APPDATA/PrismLauncher" GTNH
 | `src/SystemClicker.cs` | real clicks and hovering by borrowing the cursor |
 | `src/Taskbar.cs` | taskbar clicks during a game |
 | `src/CursorImage.cs` | reads and inverts any Windows cursor, animated or not |
+| `src/InvertedArrow.cs` | inverts the real arrow over window previews |
 | `src/CursorOverlay.cs` | draws the second cursor, and the main one while its cursor is borrowed |
 | `src/MainForm.cs`, `src/Widgets.cs` | the window |
 | `mods/gtnh` | companion mod for GT New Horizons |
@@ -83,7 +84,7 @@ JAVA_HOME=/c/path/to/jdk ./mods/gtnh/build.sh "$APPDATA/PrismLauncher" GTNH
 - Windows only shows hover effects under its one real cursor. The second mouse borrows it while the main mouse is still, so you get hover effects and the right cursor shape. While the main mouse moves, or a game holds the cursor, the second one is a plain arrow without hover effects.
 - An app ignores the second mouse? Run `TwoMice.exe --log`, click, and read `%LOCALAPPDATA%\TwoMice\clicks.log`. It stays on your PC.
 - Windows running as administrator can't be controlled unless TwoMice is too.
-- The second cursor can slip behind the Start menu.
+- Over window previews and the Start menu, only the real Windows cursor can be seen, so TwoMice inverts its arrow there for a moment. Other shapes, such as the text cursor, keep their normal colours.
 - Games that force raw input will see both mice. Some anti-cheats may reject re-sent input: check your server's rules.
 - Windows 11 limits background programs to about 125 mouse reports a second. The main mouse avoids this limit while the second one is still, and always in GTNH with the mod. Otherwise, moves are a bit less smooth while both mice move.
 - Over a game that holds the cursor, the second mouse's clicks and wheel are ignored.

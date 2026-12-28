@@ -112,6 +112,10 @@ namespace TwoMice
             if (!clicker.Borrowed || clicker.MainShape == IntPtr.Zero) mainOverlay.Stop();
             else if (mainOverlay.Visible) mainOverlay.MoveTo(clicker.MainPosition);
             else mainOverlay.Start(clicker.MainPosition);
+
+            if (!engine.Active || pointer == null) return;
+            if (clicker.ShownAsReal) overlay.Stop();
+            else if (!overlay.Visible) overlay.Start(pointer.Position);
         }
 
         /// <summary>Each cursor has its own shape: the second one's is read while it has the real cursor.</summary>

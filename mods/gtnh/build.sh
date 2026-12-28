@@ -11,5 +11,5 @@ cp=""; for j in "${jars[@]}"; do cp+="$(cygpath -w "$j");"; done
 rm -rf build && mkdir -p build/classes
 "$JAVA_HOME/bin/javac" --release 8 -Xlint:-options -proc:none -cp "$cp" -d build/classes src/twomice/gtnh/*.java
 cp resources/mcmod.info build/classes/
-"$JAVA_HOME/bin/jar" --create --file build/twomice-gtnh-0.1.0.jar -C build/classes .
-echo "built mods/gtnh/build/twomice-gtnh-0.1.0.jar"
+"$JAVA_HOME/bin/jar" --create --file build/twomice-gtnh-0.1.1.jar -C build/classes .
+echo "built mods/gtnh/build/twomice-gtnh-0.1.1.jar"

@@ -59,6 +59,11 @@ namespace TwoMice
         [DllImport("user32", CharSet = CharSet.Unicode, EntryPoint = "GetRawInputDeviceInfoW")]
         public static extern uint GetRawInputDeviceInfo(IntPtr dev, uint cmd, StringBuilder data, ref uint size);
         [DllImport("user32", SetLastError = true)] public static extern uint SendInput(uint count, INPUT[] inputs, int size);
+        [DllImport("user32")] static extern bool GetWindowBand(IntPtr h, out uint band); // undocumented
+
+        /// <summary>Window previews, Start and the like live in layers that even topmost windows can't cover.</summary>
+        public static bool AboveTopmost(IntPtr h) => GetWindowBand(GetAncestor(h, 2), out uint band) && band > 1;
+
         [DllImport("user32")] public static extern bool SetCursorPos(int x, int y);
         [StructLayout(LayoutKind.Sequential)] struct RAWINPUTDEVICELIST { public IntPtr Device; public uint Type; }
         [DllImport("user32")] static extern uint GetRawInputDeviceList([Out] RAWINPUTDEVICELIST[] list, ref uint count, uint size);
@@ -92,6 +97,11 @@ namespace TwoMice
         [StructLayout(LayoutKind.Sequential)] public struct BITMAP { public int Type, Width, Height, WidthBytes; public short Planes, BitsPixel; public IntPtr Bits; }
         [StructLayout(LayoutKind.Sequential)] public struct SIZE { public int W, H; }
         [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLENDFUNCTION { public byte Op, Flags, Alpha, Format; }
+        [DllImport("user32")] public static extern IntPtr CopyIcon(IntPtr icon);
+        [DllImport("user32")] public static extern IntPtr CreateIconIndirect(ref ICONINFO info);
+        [DllImport("gdi32")] public static extern IntPtr CreateBitmap(int w, int h, uint planes, uint bits, byte[] data);
+        [DllImport("user32")] public static extern bool SetSystemCursor(IntPtr cursor, uint id);
+        [DllImport("user32")] public static extern bool SystemParametersInfo(uint action, uint param, IntPtr data, uint flags);
         [DllImport("user32")] public static extern bool GetIconInfo(IntPtr icon, out ICONINFO info);
         [DllImport("user32", CharSet = CharSet.Unicode)] public static extern IntPtr LoadImage(IntPtr inst, string name, uint type, int w, int h, uint flags);
         [DllImport("user32")] public static extern bool DestroyCursor(IntPtr cursor);

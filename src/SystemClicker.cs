@@ -20,7 +20,7 @@ namespace TwoMice
 
         readonly List<Native.RAWINPUT> waiting = new List<Native.RAWINPUT>();
         Timer settle;
-        volatile bool borrowed;
+        volatile bool borrowed, shown;
         bool clicking, mainMoved;
         long lastMain, borrowedAt;
         int savedX, savedY, primaryHeld;
@@ -29,6 +29,11 @@ namespace TwoMice
         public event Action Changed;
 
         public bool Borrowed => borrowed;
+        /// <summary>
+        /// The second mouse is over something our drawn cursor can't cover, such as a window preview: the real
+        /// cursor, always on top, is shown there instead, with its arrow inverted.
+        /// </summary>
+        public bool ShownAsReal => borrowed && shown;
         /// <summary>Borrowed long enough for the program underneath to have set its own cursor shape.</summary>
         public bool ShapeIsOurs => borrowed && Environment.TickCount64 - borrowedAt > 40;
         /// <summary>The main cursor's shape when it was borrowed.</summary>
@@ -68,6 +73,7 @@ namespace TwoMice
             if (!borrowed && (primaryHeld != 0 || Environment.TickCount64 - lastMain < MainIdleMs)) return false;
             Borrow();
             MouseEngine.Inject(MoveTo(p.X, p.Y));
+            ShowIfCovered(p);
             return true;
         }
 
@@ -78,6 +84,7 @@ namespace TwoMice
             clicking = true;
             if (flags == 0) MouseEngine.Inject(MoveTo(p.X, p.Y));
             else MouseEngine.Inject(MoveTo(p.X, p.Y), MouseEngine.Input(flags, data));
+            ShowIfCovered(p);
             if (keep) return;
             if (settle == null)
             {
@@ -92,6 +99,17 @@ namespace TwoMice
             settle.Start();
         }
 
+        void ShowIfCovered(Point p)
+        {
+            bool covered = Native.AboveTopmost(Native.WindowFromPoint(new Native.POINT { X = p.X, Y = p.Y }));
+            if (covered == shown) return;
+            shown = covered;
+            if (covered) InvertedArrow.Show(96); // Windows scales it itself
+            MouseEngine.ShowRealCursor(covered);
+            if (!covered) InvertedArrow.Hide();
+            Changed?.Invoke();
+        }
+
         void Borrow()
         {
             if (borrowed) return;
@@ -102,6 +120,7 @@ namespace TwoMice
             MainShape = info.Flags != 0 ? info.Cursor : IntPtr.Zero;
             mainMoved = false;
             borrowedAt = Environment.TickCount64;
+            shown = false;
             borrowed = true;
             MouseEngine.ShowRealCursor(false);
             Changed?.Invoke();
@@ -114,6 +133,7 @@ namespace TwoMice
             if (!borrowed) return;
             // A game that has just captured the cursor would take this move for a camera move.
             if (!CursorCaptured(new Point(savedX, savedY))) MouseEngine.Inject(MoveTo(savedX, savedY));
+            InvertedArrow.Hide();
             MouseEngine.ShowRealCursor(true);
             borrowed = false;
             foreach (var r in waiting) MouseEngine.Reinject(r);

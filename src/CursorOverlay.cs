@@ -33,7 +33,7 @@ namespace TwoMice
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None;
-            timer.Tick += (s, e) => Sync();
+            timer.Tick += (s, e) => { Sync(); StayOnTop(); };
         }
 
         protected override bool ShowWithoutActivation => true;
@@ -58,6 +58,20 @@ namespace TwoMice
             if (image == null) return;
             Native.SetWindowPos(Handle, Native.HWND_TOPMOST, p.X - image.Hotspot.X, p.Y - image.Hotspot.Y, 0, 0,
                 Native.SWP_NOSIZE | Native.SWP_NOACTIVATE);
+        }
+
+        /// <summary>The taskbar and other topmost windows can come in front of us while the mouse is still.</summary>
+        void StayOnTop()
+        {
+            int limit = 200; // the order can change while we look
+            for (var w = Native.GetWindow(Handle, 3); w != IntPtr.Zero && limit-- > 0; w = Native.GetWindow(w, 3)) // GW_HWNDPREV
+            {
+                if (!Native.IsWindowVisible(w) || FromHandle(w) is CursorOverlay || Native.AboveTopmost(w)) continue;
+                // Only what really covers us: another app that insists on being on top would start an endless fight.
+                if (!Native.GetWindowRect(w, out var r) || !Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom).IntersectsWith(Bounds)) continue;
+                MoveTo(tip);
+                return;
+            }
         }
 
         void Sync()
