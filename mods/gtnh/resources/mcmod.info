@@ -1,0 +1,8 @@
+[{
+  "modid": "twomice",
+  "name": "TwoMice",
+  "description": "Lets TwoMice give each mouse its own cursor while GTNH is running. Does nothing unless TwoMice is active.",
+  "version": "0.1.0",
+  "mcversion": "1.7.10",
+  "authorList": ["TwoMice contributors"]
+}]
