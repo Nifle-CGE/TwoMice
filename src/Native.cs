@@ -135,6 +135,11 @@ namespace TwoMice
         [DllImport("user32")] public static extern bool IsIconic(IntPtr hwnd);
         [DllImport("user32")] public static extern IntPtr GetWindow(IntPtr hwnd, uint relation);
         [DllImport("user32")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT r);
+        [DllImport("user32")] public static extern bool IsZoomed(IntPtr hwnd);
+        [DllImport("user32")] public static extern bool IsWindowEnabled(IntPtr hwnd);
+        [DllImport("user32", EntryPoint = "SendMessageTimeoutW")] public static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr result);
+        [StructLayout(LayoutKind.Sequential)] public struct WINDOWPLACEMENT { public int Length, Flags, Show; public POINT Min, Max; public RECT Normal; }
+        [DllImport("user32")] public static extern bool GetWindowPlacement(IntPtr hwnd, ref WINDOWPLACEMENT p);
         [DllImport("user32")] public static extern bool ShowWindowAsync(IntPtr hwnd, int command);
         [DllImport("user32", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr hwnd, int index);
         [DllImport("dwmapi")] public static extern int DwmGetWindowAttribute(IntPtr hwnd, int attribute, out int value, int size);

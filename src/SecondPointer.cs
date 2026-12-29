@@ -17,7 +17,7 @@ namespace TwoMice
     /// <summary>The second mouse's cursor, and how its clicks reach the window underneath.</summary>
     sealed class SecondPointer
     {
-        enum Route { None, Real, Background, Taskbar }
+        enum Route { None, Real, Background, Taskbar, Window }
 
         struct ButtonInfo { public int Down, Up, Mask; public uint Inject, Message; public int Key; }
         static readonly ButtonInfo[] Buttons = {
@@ -31,6 +31,8 @@ namespace TwoMice
         int held;
         Route route;          // chosen on press and kept until release (drag and drop)
         IntPtr routeWindow;
+        WindowDrag drag;
+        Point? tabs;          // pressed on browser tabs, here
 
         public volatile ClickMode Mode;
         /// <summary>False when it moved without the real cursor: we can't know the shape it should have.</summary>
@@ -69,7 +71,18 @@ namespace TwoMice
             switch (route)
             {
                 case Route.Real: clicker.Send(Position, 0, 0, true); break;
-                case Route.Background: Post(0x200, KeyState()); break;
+                case Route.Background:
+                    if (tabs is Point from && Math.Abs(Position.X - from.X) + Math.Abs(Position.Y - from.Y) > 8)
+                    {
+                        Post(0x202, 0, from); // ends the click where it began
+                        tabs = null;
+                        drag = WindowDrag.Move(routeWindow, from);
+                        drag.MoveTo(Position);
+                        route = Route.Window;
+                    }
+                    else if (tabs == null) Post(0x200, KeyState());
+                    break;
+                case Route.Window: drag?.MoveTo(Position); break;
             }
         }
 
@@ -85,7 +98,12 @@ namespace TwoMice
 
         void Press(ButtonInfo b)
         {
-            if (held == 0) ChooseRoute();
+            if (held == 0)
+            {
+                ChooseRoute();
+                tabs = route == Route.Background && b.Mask == 1 && WindowDrag.OnTabs(routeWindow, Position) ? Position : (Point?)null;
+                if (route == Route.Background && b.Mask == 1 && (drag = WindowDrag.TryStart(routeWindow, Position)) != null) { route = Route.Window; tabs = null; }
+            }
             held |= b.Mask;
             switch (route)
             {
@@ -105,6 +123,7 @@ namespace TwoMice
             {
                 case Route.Real: clicker.Send(Position, b.Inject << 1, 0, held != 0); break;
                 case Route.Background: Post(b.Message + 1, KeyState()); break;
+                case Route.Window: if (b.Mask == 1) { drag?.End(Position); drag = null; } break;
                 case Route.Taskbar: if (b.Mask <= 2) Taskbar.Click(routeWindow, Position, b.Mask == 2); break;
             }
         }
@@ -125,6 +144,8 @@ namespace TwoMice
         /// <summary>On stop: releases the buttons and gives the cursor back.</summary>
         public void Release()
         {
+            drag?.Cancel(); // stopping isn't a click: leave the window where it is
+            drag = null;
             foreach (var b in Buttons) Lift(b);
             clicker.Return();
         }
@@ -149,9 +170,10 @@ namespace TwoMice
             if (ClickLog.Enabled) ClickLog.Write(p, routeWindow, Mode, route.ToString(), clicker.PrimaryBusy);
         }
 
-        void Post(uint message, int keys)
+        void Post(uint message, int keys, Point? at = null)
         {
-            var c = new Native.POINT { X = Position.X, Y = Position.Y };
+            var p = at ?? Position;
+            var c = new Native.POINT { X = p.X, Y = p.Y };
             Native.ScreenToClient(routeWindow, ref c);
             Native.PostMessage(routeWindow, message, new IntPtr(keys), Pack(c.X, c.Y));
         }

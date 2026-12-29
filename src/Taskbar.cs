@@ -83,11 +83,7 @@ namespace TwoMice
                 return "minimized";
             }
             if (Native.IsIconic(target)) Native.ShowWindowAsync(target, 4); // SW_SHOWNOACTIVATE
-            // Windows won't raise a background window above the active one, except through "always on top".
-            const uint flags = 0x1 | 0x2 | 0x10 | 0x4000; // NOSIZE | NOMOVE | NOACTIVATE | ASYNCWINDOWPOS
-            bool alwaysOnTop = ((long)Native.GetWindowLongPtr(target, -20) & 0x8) != 0;
-            Native.SetWindowPos(target, Native.HWND_TOPMOST, 0, 0, 0, 0, flags);
-            if (!alwaysOnTop) Native.SetWindowPos(target, new IntPtr(-2), 0, 0, 0, 0, flags);
+            WindowDrag.Raise(target);
             return "shown";
         }
 

@@ -280,6 +280,36 @@ namespace TwoMice
                     }
                     Cursor.Clip = form.RectangleToScreen(form.ClientRectangle);
 
+                    // A game that locks the cursor on one spot: move the target in front of that spot by its title bar...
+                    var spot = form.PointToScreen(new Point(form.ClientSize.Width / 2, form.ClientSize.Height / 2));
+                    Cursor.Clip = new Rectangle(spot.X, spot.Y, 1, 1);
+                    await Task.Delay(100);
+                    Native.GetWindowRect(win, out var from);
+                    form.Pointer.Place(new Point(from.Left + 150, from.Top + 15));
+                    Guard();
+                    Point goal = new Point(spot.X - 250 - from.Left, spot.Y - 250 - from.Top);
+                    Send(2, 0, 0, MouseEngine.TestSecondTag);
+                    await Task.Delay(60);
+                    for (int i = 0; i < 20; i++) { Send(1, goal.X * (i + 1) / 20 - goal.X * i / 20, goal.Y * (i + 1) / 20 - goal.Y * i / 20, MouseEngine.TestSecondTag); await Task.Delay(8); }
+                    Send(4, 0, 0, MouseEngine.TestSecondTag);
+                    await Task.Delay(300);
+                    Native.GetWindowRect(win, out var to);
+                    Check("title bar: moves the window during a game", Math.Abs(to.Left - from.Left - goal.X) <= 2 && Math.Abs(to.Top - from.Top - goal.Y) <= 2, $"{from.Left},{from.Top} -> {to.Left},{to.Top}, wanted {goal}");
+                    Check("title bar: game keeps focus", Native.GetForegroundWindow() == focus, Native.Title(Native.GetForegroundWindow()));
+
+                    // ...then the main mouse's clicks must still reach the game, not that window.
+                    IntPtr over = Native.GetAncestor(Native.WindowFromPoint(new Native.POINT { X = spot.X, Y = spot.Y }), 2);
+                    int covered = 0;
+                    form.MouseDown += (o, a) => covered++;
+                    string title = Native.Title(win);
+                    Send(2, 0, 0, 0);
+                    await Task.Delay(60);
+                    Send(4, 0, 0, 0);
+                    await Task.Delay(200);
+                    Check("covered game: gets the main mouse's click", over == win && covered == 1 && Native.Title(win) == title && Native.GetForegroundWindow() == focus,
+                        $"in front {Native.Describe(over)}, game {covered} click(s), window '{title}' -> '{Native.Title(win)}'");
+                    Cursor.Clip = form.RectangleToScreen(form.ClientRectangle);
+
                     // Right-click: the button's menu opens. Checked last, because the menu takes focus.
                     form.Pointer.Place(button);
                     Send(8, 0, 0, MouseEngine.TestSecondTag);

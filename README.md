@@ -70,6 +70,8 @@ JAVA_HOME=/c/path/to/jdk ./mods/gtnh/build.sh "$APPDATA/PrismLauncher" GTNH
 | `src/SecondPointer.cs` | second cursor, and how it clicks |
 | `src/SystemClicker.cs` | real clicks and hovering by borrowing the cursor |
 | `src/Taskbar.cs` | taskbar clicks during a game |
+| `src/WindowDrag.cs` | title bars and borders during a game |
+| `src/CoveredGame.cs` | keeps the main mouse's clicks in a game covered by another window |
 | `src/CursorImage.cs` | reads and inverts any Windows cursor, animated or not |
 | `src/InvertedArrow.cs` | inverts the real arrow over window previews |
 | `src/CursorOverlay.cs` | draws the second cursor, and the main one while its cursor is borrowed |
@@ -80,7 +82,8 @@ JAVA_HOME=/c/path/to/jdk ./mods/gtnh/build.sh "$APPDATA/PrismLauncher" GTNH
 
 - Windows has one keyboard focus: typing goes to the last window that took focus.
 - While the second mouse drags with real clicks, the main mouse waits.
-- Background clicks do nothing on title bars, window borders and some modern Windows apps, such as Calculator.
+- Background clicks do nothing in some modern Windows apps, such as Calculator.
+- During a game, the second mouse can move, resize, minimize, maximize and close windows, but not snap them to the edges. Dragging a browser tab moves the whole window.
 - During a game, taskbar app buttons work without taking focus: click to show, click again to minimize. Start, the clock and tray icons work too, but what they open takes focus, so the game lets go of the cursor. Same for right-click menus.
 - Windows only shows hover effects under its one real cursor. The second mouse borrows it while the main mouse is still, so you get hover effects and the right cursor shape. While the main mouse moves, or a game holds the cursor, the second one is a plain arrow without hover effects.
 - An app ignores the second mouse? Run `TwoMice.exe --log`, click, and read `%LOCALAPPDATA%\TwoMice\clicks.log`. It stays on your PC.

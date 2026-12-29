@@ -68,6 +68,7 @@ namespace TwoMice
         readonly List<EventWaitHandle> secondSignals = new List<EventWaitHandle>();
         bool direct;
         readonly ButtonWait buttons = new ButtonWait();
+        readonly CoveredGame coveredGame = new CoveredGame();
         long lastSecond;
         int slippedX, slippedY; // moves let through since the last Raw Input message
         Native.POINT slippedFrom; // where the cursor was before them
@@ -221,6 +222,7 @@ namespace TwoMice
         void MainInput(Native.RAWINPUT r)
         {
             if (HoldPrimary?.Invoke(r) == true) return;
+            if (r.ButtonFlags != 0) r.ButtonFlags = coveredGame.Take(r.ButtonFlags, r.ButtonData);
             if (direct)
             {
                 r.X = r.Y = 0; r.Flags = 0; // the move already went through

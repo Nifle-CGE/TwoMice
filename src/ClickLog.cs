@@ -30,12 +30,14 @@ namespace TwoMice
             var info = new Native.CURSORINFO { Size = Marshal.SizeOf<Native.CURSORINFO>() };
             Native.GetCursorInfo(ref info);
             IntPtr front = Native.GetForegroundWindow();
+            Native.GetCursorPos(out var real);
+            IntPtr under = Native.WindowFromPoint(real);
             string time = DateTime.Now.ToString("HH:mm:ss.fff");
             // Called on the engine thread, which must never wait for the disk.
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 string line = $"{time} at {p.X},{p.Y} mode={mode} route={route} mainBusy={primaryBusy} clip={c.Left},{c.Top},{c.Right},{c.Bottom} "
-                    + $"cursor={info.Flags} target={Native.Describe(window)} root={Native.Describe(Native.GetAncestor(window, 2))} front={Native.Describe(front)}";
+                    + $"cursor={info.Flags}{(info.Cursor == IntPtr.Zero ? " (no shape)" : "")} real={real.X},{real.Y} over {Native.Describe(under)} target={Native.Describe(window)} root={Native.Describe(Native.GetAncestor(window, 2))} front={Native.Describe(front)}";
                 Append(line);
             });
         }
